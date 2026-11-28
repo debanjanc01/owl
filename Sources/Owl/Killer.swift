@@ -2,7 +2,7 @@ import AppKit
 import Darwin
 
 enum Killer {
-    /// Asks before sending a signal. Refuses PID 0/1 and ProcBar itself.
+    /// Asks before sending a signal. Refuses PID 0/1 and Owl itself.
     @MainActor
     static func confirmAndKill(pid: pid_t, name: String) {
         guard pid > 1, pid != getpid() else { return }

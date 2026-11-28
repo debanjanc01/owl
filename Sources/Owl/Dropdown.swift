@@ -9,7 +9,7 @@ final class DropdownPanel: NSPanel {
     override func keyDown(with event: NSEvent) { onKey?(event) }
 }
 
-/// Runs in its own short-lived process (`ProcBar --dropdown x y`). Everything
+/// Runs in its own short-lived process (`Owl --dropdown x y`). Everything
 /// the table loads dies with the process, so the menu bar agent never grows.
 /// Closing is just exit(0).
 @MainActor

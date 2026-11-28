@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-    name: "ProcBar",
+    name: "Owl",
     platforms: [.macOS(.v14)],
     targets: [
-        .executableTarget(name: "ProcBar", path: "Sources/ProcBar")
+        .executableTarget(name: "Owl", path: "Sources/Owl")
     ]
 )

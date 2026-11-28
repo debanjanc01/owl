@@ -58,7 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard on != micActive else { return }
         micActive = on
         // 15pt is ~15% larger than the 13pt default, which reads too small in the menu bar.
-        item.button?.image = NSImage(systemSymbolName: on ? "mic.fill" : "cpu", accessibilityDescription: "ProcBar")?
+        item.button?.image = NSImage(systemSymbolName: on ? "mic.fill" : "cpu", accessibilityDescription: "Owl")?
             .withSymbolConfiguration(.init(pointSize: 15, weight: .regular))
         item.button?.contentTintColor = on ? .systemOrange : nil
     }

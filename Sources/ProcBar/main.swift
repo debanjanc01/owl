@@ -57,7 +57,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let on = !AudioMonitor.snapshot().recording.isEmpty
         guard on != micActive else { return }
         micActive = on
-        item.button?.image = NSImage(systemSymbolName: on ? "mic.fill" : "cpu", accessibilityDescription: "ProcBar")
+        // 15pt is ~15% larger than the 13pt default, which reads too small in the menu bar.
+        item.button?.image = NSImage(systemSymbolName: on ? "mic.fill" : "cpu", accessibilityDescription: "ProcBar")?
+            .withSymbolConfiguration(.init(pointSize: 15, weight: .regular))
         item.button?.contentTintColor = on ? .systemOrange : nil
     }
 }

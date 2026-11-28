@@ -5,7 +5,7 @@ import AppKit
 /// loads the table and stays at the AppKit floor.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var timer: Timer?
     private var micActive: Bool?
     private var child: pid_t = 0
@@ -15,6 +15,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ note: Notification) {
         item.button?.target = self
         item.button?.action = #selector(toggle)
+        let icon = OwlIcon.image()
+        icon.accessibilityDescription = "Owl"
+        item.button?.image = icon
         tick()
         let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -57,9 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let on = !AudioMonitor.snapshot().recording.isEmpty
         guard on != micActive else { return }
         micActive = on
-        // 15pt is ~15% larger than the 13pt default, which reads too small in the menu bar.
-        item.button?.image = NSImage(systemSymbolName: on ? "mic.fill" : "cpu", accessibilityDescription: "Owl")?
-            .withSymbolConfiguration(.init(pointSize: 15, weight: .regular))
+        // The owl turns orange while any app is recording.
         item.button?.contentTintColor = on ? .systemOrange : nil
     }
 }

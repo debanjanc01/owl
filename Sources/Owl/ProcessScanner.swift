@@ -1,8 +1,13 @@
 import Darwin
 
+/// Private but long-standing libsystem call: the app macOS holds responsible
+/// for a process, e.g. Safari for WebKit's GPU and WebContent helpers.
+@_silgen_name("responsibility_get_pid_responsible_for_pid")
+private func responsiblePid(_ pid: pid_t) -> pid_t
+
 struct ProcInfo {
     let pid: pid_t
-    let name: String
+    var name: String
     let memory: UInt64
     let ports: [UInt16]
     var recording = false
@@ -23,6 +28,7 @@ struct ProcInfo {
 final class ProcessScanner {
     private var pids = [pid_t](repeating: 0, count: 1024)
     private var fds = [proc_fdinfo](repeating: proc_fdinfo(), count: 128)
+    private var pathBuf = [CChar](repeating: 0, count: 4096) // PROC_PIDPATHINFO_MAXSIZE
 
     func scan(includePorts: Bool) -> [ProcInfo] {
         var count = listPids()
@@ -43,7 +49,36 @@ final class ProcessScanner {
                 ports: includePorts ? listeningPorts(pid) : []
             ))
         }
+        nameHelpersAfterTheirApps(&out)
         return out
+    }
+
+    /// "com.apple.WebKit.GPU" → "Safari · WebKit.GPU". Only for XPC services and
+    /// processes inside the app's own bundle, so a CLI tool started from a
+    /// terminal isn't labelled with the terminal's name.
+    private func nameHelpersAfterTheirApps(_ procs: inout [ProcInfo]) {
+        var names: [pid_t: String] = [:]
+        for p in procs { names[p.pid] = p.name }
+        var appRoots: [pid_t: Substring?] = [:]
+
+        for i in procs.indices {
+            let pid = procs[i].pid
+            let owner = responsiblePid(pid)
+            guard owner > 0, owner != pid, let app = names[owner] else { continue }
+            if appRoots[owner] == nil {
+                // ".../Safari.app/Contents/MacOS/Safari" → ".../Safari.app/"
+                appRoots[owner] = path(owner).flatMap { p in p.range(of: ".app/").map { p[..<$0.upperBound] } }
+            }
+            guard let root = appRoots[owner] ?? nil, let own = path(pid),
+                  own.hasPrefix(root) || own.contains(".xpc/") else { continue }
+            let helper = procs[i].name.hasPrefix("com.apple.") ? String(procs[i].name.dropFirst(10)) : procs[i].name
+            procs[i].name = "\(app) · \(helper)"
+        }
+    }
+
+    private func path(_ pid: pid_t) -> String? {
+        guard proc_pidpath(pid, &pathBuf, UInt32(pathBuf.count)) > 0 else { return nil }
+        return String(cString: pathBuf)
     }
 
     private func listPids() -> Int {
